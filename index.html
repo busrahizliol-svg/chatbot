@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤱 Emzirme Danışmanlığı Sohbet Robotu</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffeef8 0%, #fff5f9 50%, #ffe8f0 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #ff6b9d 0%, #ffa8c5 100%);
+            color: white;
+            padding: 1.2rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(255, 107, 157, 0.3);
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            opacity: 0.95;
+            margin-top: 0.3rem;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem;
+            gap: 1rem;
+        }
+
+        .pdf-upload {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 16px rgba(255, 107, 157, 0.15);
+            text-align: center;
+        }
+
+        .pdf-upload.hidden {
+            display: none;
+        }
+
+        .pdf-upload h2 {
+            color: #ff6b9d;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #ffa8c5;
+            border-radius: 12px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fff5f9;
+        }
+
+        .upload-area:hover {
+            border-color: #ff6b9d;
+            background: #ffeef8;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 1rem;
+            color: #4a4a4a;
+            font-size: 0.95rem;
+        }
+
+        .chat-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(255, 107, 157, 0.15);
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-container.hidden {
+            display: none;
+        }
+
+        .avatar-section {
+            background: linear-gradient(135deg, #ffe8f0 0%, #fff5f9 100%);
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 2px solid #ffeef8;
+        }
+
+        .avatar-icon {
+            font-size: 4rem;
+            animation: float 3s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .avatar-name {
+            color: #ff6b9d;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+
+        .avatar-title {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .daily-tip {
+            background: #fff5f9;
+            padding: 1rem;
+            margin: 1rem;
+            border-left: 4px solid #ff6b9d;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 400px;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .message.bot .message-bubble {
+            background: #ffe8f0;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.user .message-bubble {
+            background: #ff6b9d;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .quick-questions {
+            padding: 1rem;
+            border-top: 2px solid #ffeef8;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .quick-btn {
+            background: white;
+            border: 2px solid #ffa8c5;
+            color: #ff6b9d;
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .quick-btn:hover {
+            background: #ff6b9d;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 107, 157, 0.3);
+        }
+
+        .input-area {
+            padding: 1rem;
+            border-top: 2px solid #ffeef8;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            border: 2px solid #ffa8c5;
+            border-radius: 24px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #ff6b9d;
+        }
+
+        .send-btn {
+            background: #ff6b9d;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #ff4d85;
+            transform: scale(1.05);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .share-btn {
+            background: white;
+            border: 2px solid #ff6b9d;
+            color: #ff6b9d;
+            padding: 0.8rem 1.5rem;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin: 1rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .share-btn:hover {
+            background: #ff6b9d;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 157, 0.3);
+        }
+
+        .loading {
+            display: flex;
+            gap: 0.3rem;
+            padding: 0.8rem 1.2rem;
+        }
+
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            background: #ff6b9d;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.2rem;
+            }
+
+            .avatar-icon {
+                font-size: 3rem;
+            }
+
+            .message-bubble {
+                max-width: 85%;
+            }
+
+            .quick-questions {
+                flex-direction: column;
+            }
+
+            .quick-btn {
+                width: 100%;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🤱 Emzirme Danışmanınız</h1>
+        <p>Bilimsel, güvenilir ve anlaşılır emzirme rehberi</p>
+    </header>
+
+    <div class="container">
+        <div class="pdf-upload" id="pdfUploadSection">
+            <h2>📄 Bilgi Kaynağını Yükleyin</h2>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="pdfInput" accept=".pdf">
+                <p style="font-size: 3rem; margin-bottom: 0.5rem;">📤</p>
+                <p><strong>Emzirme Danışmanlığı PDF'ini buraya yükleyin</strong></p>
+                <p style="font-size: 0.85rem; color: #888; margin-top: 0.5rem;">
+                    Tüm cevaplar sadece bu dosyadaki bilimsel içerikten gelecektir
+                </p>
+            </div>
+            <div class="file-info" id="fileInfo"></div>
+        </div>
+
+        <div class="chat-container hidden" id="chatContainer">
+            <div class="avatar-section">
+                <div class="avatar-icon">💁‍♀️</div>
+                <div class="avatar-name">Büşra Ebe</div>
+                <div class="avatar-title">Emzirme Danışmanınız</div>
+            </div>
+
+            <div class="daily-tip" id="dailyTip">
+                💡 <strong>Günün İpucu:</strong> Yüklenen PDF'den rastgele bir ipucu...
+            </div>
+
+            <div class="messages" id="messages">
+                <div class="message bot">
+                    <div class="message-bubble">
+                        Merhaba! 💕 Ben Büşra Ebe, senin emzirme danışmanınım. 
+                        Nasıl yardımcı olabilirim? 🌸
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-questions" id="quickQuestions">
+                <button class="quick-btn" data-question="Sütüm yetiyor mu?">
+                    💧 Sütüm yetiyor mu?
+                </button>
+                <button class="quick-btn" data-question="Emzirirken ağrı normal mi?">
+                    😣 Emzirirken ağrı normal mi?
+                </button>
+                <button class="quick-btn" data-question="Bebek neden sık emmek ister?">
+                    👶 Bebek neden sık emmek ister?
+                </button>
+                <button class="quick-btn" data-question="Doğru emzirme pozisyonu nasıl olmalı?">
+                    🤱 Doğru pozisyon nedir?
+                </button>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="Sorunuzu yazın...">
+                <button class="send-btn" id="sendBtn">Gönder</button>
+            </div>
+
+            <button class="share-btn" id="shareBtn">
+                🌸 Bir anneyle paylaş
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let pdfKnowledgeBase = [];
+        let pdfText = "";
+        const motivationalMessages = [
+            "Bugün harika bir iş çıkarıyorsun 💖",
+            "Her anne farklıdır, sen muhteşemsin! 🌟",
+            "Sabırlı olman çok değerli 🌸",
+            "Bebeğin için en iyisini yapıyorsun 💕",
+            "Her gün daha güçlü oluyorsun! 💪"
+        ];
+
+        // PDF.js Configuration
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Initialize
+        function init() {
+            const uploadArea = document.getElementById('uploadArea');
+            const pdfInput = document.getElementById('pdfInput');
+            
+            uploadArea.addEventListener('click', () => {
+                pdfInput.click();
+            });
+            
+            pdfInput.addEventListener('change', handlePDFUpload);
+
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            const quickBtns = document.querySelectorAll('.quick-btn');
+            quickBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const question = btn.getAttribute('data-question');
+                    askQuestion(question);
+                });
+            });
+
+            document.getElementById('shareBtn').addEventListener('click', shareLink);
+
+            console.log('✅ AI-Powered Chatbot başlatıldı');
+        }
+
+        // Handle PDF Upload
+        async function handlePDFUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileInfo').innerHTML = 
+                `<p style="color: #ff6b9d;">⏳ "${file.name}" yükleniyor...</p>`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                
+                let fullText = "";
+                
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + '\n';
+                }
+
+                pdfText = fullText;
+                processKnowledgeBase(fullText);
+                
+                document.getElementById('fileInfo').innerHTML = 
+                    `<p style="color: #4caf50;">✅ "${file.name}" başarıyla yüklendi! (${pdf.numPages} sayfa)</p>`;
+                
+                setTimeout(() => {
+                    document.getElementById('pdfUploadSection').classList.add('hidden');
+                    document.getElementById('chatContainer').classList.remove('hidden');
+                    showDailyTip();
+                }, 1500);
+
+            } catch (error) {
+                document.getElementById('fileInfo').innerHTML = 
+                    `<p style="color: #f44336;">❌ PDF yüklenirken hata oluştu. Lütfen tekrar deneyin.</p>`;
+                console.error('PDF Error:', error);
+            }
+        }
+
+        // Process PDF into Knowledge Base
+        function processKnowledgeBase(text) {
+            const paragraphs = text.split('\n')
+                .map(p => p.trim())
+                .filter(p => p.length > 30);
+
+            pdfKnowledgeBase = paragraphs.map(paragraph => {
+                const keywords = extractKeywords(paragraph);
+                return {
+                    text: paragraph,
+                    keywords: keywords,
+                    lowerText: paragraph.toLowerCase()
+                };
+            });
+
+            console.log(`📚 Bilgi tabanı oluşturuldu: ${pdfKnowledgeBase.length} paragraf`);
+        }
+
+        // Extract keywords
+        function extractKeywords(text) {
+            const commonWords = ['bir', 'bu', 've', 'ile', 'için', 'olan', 'olarak', 'veya', 
+                               'ancak', 'daha', 'çok', 'en', 'gibi', 'kadar', 'mi', 'mu', 'mı', 
+                               'da', 'de', 'ama', 'fakat', 'her', 'bazı', 'çünkü', 'ne', 'var'];
+            
+            return text.toLowerCase()
+                .replace(/[.,!?;:]/g, '')
+                .split(/\s+/)
+                .filter(word => word.length > 3 && !commonWords.includes(word))
+                .slice(0, 15);
+        }
+
+        // Find relevant context from PDF
+        function findRelevantContext(question) {
+            if (pdfKnowledgeBase.length === 0) {
+                return null;
+            }
+
+            const queryKeywords = extractKeywords(question);
+            const queryLower = question.toLowerCase();
+
+            let scoredEntries = pdfKnowledgeBase.map(entry => {
+                let score = 0;
+
+                // Keyword matching
+                queryKeywords.forEach(keyword => {
+                    if (entry.lowerText.includes(keyword)) {
+                        score += 3;
+                    }
+                });
+
+                // Exact phrase bonus
+                if (entry.lowerText.includes(queryLower)) {
+                    score += 10;
+                }
+
+                // Domain-specific patterns
+                const patterns = {
+                    'sütüm': ['süt', 'yeterli', 'az', 'çok', 'üretim', 'miktar'],
+                    'ağrı': ['ağrı', 'acı', 'sancı', 'rahatsız', 'sızı'],
+                    'pozisyon': ['pozisyon', 'tutuş', 'tutma', 'konum', 'şekil'],
+                    'sık': ['sık', 'sıklık', 'kaç', 'ne kadar', 'aralık'],
+                    'bebek': ['bebek', 'yenidoğan', 'infant'],
+                    'emzir': ['emzir', 'emmek', 'emme', 'beslen']
+                };
+
+                Object.keys(patterns).forEach(key => {
+                    if (queryLower.includes(key)) {
+                        patterns[key].forEach(pattern => {
+                            if (entry.lowerText.includes(pattern)) {
+                                score += 2;
+                            }
+                        });
+                    }
+                });
+
+                return { entry, score };
+            });
+
+            // Sort by score and get top 3-5 relevant paragraphs
+            scoredEntries.sort((a, b) => b.score - a.score);
+            const topEntries = scoredEntries
+                .filter(item => item.score > 3)
+                .slice(0, 5)
+                .map(item => item.entry.text);
+
+            return topEntries.length > 0 ? topEntries.join('\n\n---\n\n') : null;
+        }
+
+        // Get AI interpretation using Claude API
+        async function getAIResponse(question, context) {
+            try {
+                const response = await fetch("https://api.anthropic.com/v1/messages", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        model: "claude-sonnet-4-20250514",
+                        max_tokens: 1000,
+                        system: `Sen Büşra Ebe adında emzirme danışmanısın. Görevin:
+
+1. SADECE verilen PDF içeriğinden cevap vermek
+2. İlgisiz bilgileri elemek, sadece soruyla alakalı kısmı kullanmak
+3. Kısa, net ve anlaşılır cevaplar vermek (maksimum 3-4 cümle)
+4. Anne dostu, şefkatli ve yargılamayan bir dil kullanmak
+5. PDF'de cevap yoksa açıkça söylemek
+6. TAHMİN YAPMA - sadece PDF'deki bilgileri kullan
+
+Cevaplarını sıcak bir dille ver, kısa emoji kullanabilirsin (💕 🌸 gibi).
+Madde işaretleri kullanırsan maksimum 3 madde ile sınırla.`,
+                        messages: [
+                            {
+                                role: "user",
+                                content: `Soru: ${question}
+
+PDF İçeriği:
+${context}
+
+Lütfen bu soruya PDF içeriğine dayanarak kısa ve net bir cevap ver. Sadece soruyla ilgili bilgiyi kullan, gereksiz detay verme.`
+                            }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.content && data.content[0] && data.content[0].text) {
+                    return data.content[0].text;
+                }
+                
+                return null;
+
+            } catch (error) {
+                console.error('API Error:', error);
+                return null;
+            }
+        }
+
+        // Show daily tip
+        async function showDailyTip() {
+            if (pdfKnowledgeBase.length > 0) {
+                const randomEntry = pdfKnowledgeBase[
+                    Math.floor(Math.random() * pdfKnowledgeBase.length)
+                ];
+                
+                // Get AI to extract a useful tip
+                try {
+                    const response = await fetch("https://api.anthropic.com/v1/messages", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            model: "claude-sonnet-4-20250514",
+                            max_tokens: 200,
+                            messages: [
+                                {
+                                    role: "user",
+                                    content: `Bu metinden günlük emzirme ipucu olabilecek tek bir cümle çıkar (maksimum 100 karakter):
+
+${randomEntry.text}
+
+Sadece ipucunu ver, başka açıklama yapma.`
+                                }
+                            ]
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (data.content && data.content[0] && data.content[0].text) {
+                        document.getElementById('dailyTip').innerHTML = 
+                            `💡 <strong>Günün İpucu:</strong> ${data.content[0].text}`;
+                    }
+                } catch (error) {
+                    console.error('Tip Error:', error);
+                }
+            }
+        }
+
+        // Ask question
+        function askQuestion(question) {
+            document.getElementById('userInput').value = question;
+            sendMessage();
+        }
+
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            addMessage(question, 'user');
+            input.value = '';
+
+            const loadingId = showLoading();
+
+            // Find relevant context from PDF
+            const context = findRelevantContext(question);
+
+            if (!context) {
+                removeLoading(loadingId);
+                addMessage(
+                    'Bu konuya dair PDF içeriğinde doğrulanmış bir bilgi bulunmuyor 🌸 ' +
+                    'Bir sağlık profesyoneline danışmanı öneririm.', 
+                    'bot'
+                );
+                return;
+            }
+
+            // Get AI interpretation
+            const aiResponse = await getAIResponse(question, context);
+            
+            removeLoading(loadingId);
+
+            if (aiResponse) {
+                addMessage(aiResponse, 'bot');
+                
+                // Random motivational message
+                if (Math.random() > 0.7) {
+                    setTimeout(() => {
+                        const motivMsg = motivationalMessages[
+                            Math.floor(Math.random() * motivationalMessages.length)
+                        ];
+                        addMessage(motivMsg, 'bot');
+                    }, 1000);
+                }
+            } else {
+                addMessage(
+                    'Üzgünüm, şu anda cevap oluşturamıyorum. Lütfen tekrar dene 🌸', 
+                    'bot'
+                );
+            }
+
+            // Emergency warning
+            const emergencyKeywords = ['kan', 'ateş', 'yüksek ateş', 'acil', 'kızarık', 'şiş', 'enfeksi'];
+            if (emergencyKeywords.some(kw => question.toLowerCase().includes(kw))) {
+                setTimeout(() => {
+                    addMessage(
+                        '⚠️ Bu durum acil olabilir, lütfen bir sağlık kuruluşuna başvurun.', 
+                        'bot'
+                    );
+                }, 1500);
+            }
+        }
+
+        // Add message
+        function addMessage(text, sender) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+            
+            messageDiv.appendChild(bubble);
+            messagesDiv.appendChild(messageDiv);
+            
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Show loading
+        function showLoading() {
+            const messagesDiv = document.getElementById('messages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message bot';
+            loadingDiv.id = 'loading-' + Date.now();
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble loading';
+            bubble.innerHTML = `
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+            `;
+            
+            loadingDiv.appendChild(bubble);
+            messagesDiv.appendChild(loadingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            return loadingDiv.id;
+        }
+
+        // Remove loading
+        function removeLoading(id) {
+            const loading = document.getElementById(id);
+            if (loading) loading.remove();
+        }
+
+        // Share link
+        function shareLink() {
+            const url = window.location.href;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: '🤱 Emzirme Danışmanı',
+                    text: 'Emzirme hakkında güvenilir bilgi alabileceğin bu chatbot\'u denemelisin!',
+                    url: url
+                }).catch(() => {
+                    copyLink(url);
+                });
+            } else {
+                copyLink(url);
+            }
+        }
+
+        // Copy link
+        function copyLink(url) {
+            navigator.clipboard.writeText(url).then(() => {
+                alert('🎉 Link kopyalandı! Bir anneyle paylaşabilirsin.');
+            }).catch(() => {
+                alert('Link: ' + url);
+            });
+        }
+
+        // Start app
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
